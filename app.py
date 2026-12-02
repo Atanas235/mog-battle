@@ -11,7 +11,6 @@ st.set_page_config(
     initial_sidebar_state="collapsed"
 )
 
-# По-модерен дизайн чрез CSS
 st.markdown(
     """
     <style>
@@ -171,6 +170,7 @@ CONTESTANTS = [
     },
 ]
 
+CONTESTANTS_BY_ID = {c["id"]: c for c in CONTESTANTS}
 DATA_FILE = "ratings.json"
 
 
@@ -200,6 +200,10 @@ def get_tier_label(rating: float) -> str:
     if rating >= 7.3:
         return "B TIER SOLID"
     return "C TIER UNDERDOG"
+
+
+def pick_new_pair() -> list[str]:
+    return random.sample([c["id"] for c in CONTESTANTS], 2)
 
 
 data = load_data()
@@ -260,12 +264,12 @@ with tab1:
             st.markdown(
                 f"""
                 <div class="mog-card">
-                    <span class="badge-pill">{person['tag']}</span>
-                    <div class="mog-name">{person['name']}</div>
+                    <span class="badge-pill">{person.get('tag', '')}</span>
+                    <div class="mog-name">{person.get('name', '')}</div>
                     <div style="color: #94a3b8; font-size: 0.85rem;">
                         {get_tier_label(current_mog)} • {len(pdata['scores'])} гласа
                     </div>
-                    <div class="mog-bio">{person['bio']}</div>
+                    <div class="mog-bio">{person.get('bio', '')}</div>
                 </div>
                 """,
                 unsafe_allow_html=True
@@ -294,10 +298,19 @@ with tab1:
 with tab2:
     st.markdown("### Директен 1v1 сблъсък")
 
-    if "pair" not in st.session_state:
-        st.session_state.pair = random.sample(CONTESTANTS, 2)
+    # Гарантираме, че в session_state има валидни ID-та, дори при стар кеш
+    pair_ids = st.session_state.get("pair_ids")
+    if (
+        not isinstance(pair_ids, list)
+        or len(pair_ids) != 2
+        or pair_ids[0] not in CONTESTANTS_BY_ID
+        or pair_ids[1] not in CONTESTANTS_BY_ID
+    ):
+        st.session_state.pair_ids = pick_new_pair()
 
-    p1, p2 = st.session_state.pair
+    p1 = CONTESTANTS_BY_ID[st.session_state.pair_ids[0]]
+    p2 = CONTESTANTS_BY_ID[st.session_state.pair_ids[1]]
+
     p1_data = data.setdefault(p1["id"], {"scores": [], "wins": 0})
     p2_data = data.setdefault(p2["id"], {"scores": [], "wins": 0})
     p1_mog = calc_total_mog(p1, p1_data)
@@ -309,12 +322,12 @@ with tab2:
         st.markdown(
             f"""
             <div class="mog-card">
-                <span class="badge-pill">{p1['tag']}</span>
-                <div class="mog-name">{p1['name']}</div>
+                <span class="badge-pill">{p1.get('tag', '')}</span>
+                <div class="mog-name">{p1.get('name', '')}</div>
                 <div style="color: #facc15; font-weight: 700; margin-top: 4px;">
                     Mog Rating: {p1_mog:.2f} / 10 • Победи: {p1_data['wins']}
                 </div>
-                <div class="mog-bio">{p1['bio']}</div>
+                <div class="mog-bio">{p1.get('bio', '')}</div>
             </div>
             """,
             unsafe_allow_html=True
@@ -322,7 +335,7 @@ with tab2:
         if st.button(f"{p1['name']} mogg-ва", type="primary", use_container_width=True, key="win1"):
             data[p1["id"]]["wins"] += 1
             save_data(data)
-            st.session_state.pair = random.sample(CONTESTANTS, 2)
+            st.session_state.pair_ids = pick_new_pair()
             st.rerun()
 
     with col_vs:
@@ -332,12 +345,12 @@ with tab2:
         st.markdown(
             f"""
             <div class="mog-card">
-                <span class="badge-pill">{p2['tag']}</span>
-                <div class="mog-name">{p2['name']}</div>
+                <span class="badge-pill">{p2.get('tag', '')}</span>
+                <div class="mog-name">{p2.get('name', '')}</div>
                 <div style="color: #facc15; font-weight: 700; margin-top: 4px;">
                     Mog Rating: {p2_mog:.2f} / 10 • Победи: {p2_data['wins']}
                 </div>
-                <div class="mog-bio">{p2['bio']}</div>
+                <div class="mog-bio">{p2.get('bio', '')}</div>
             </div>
             """,
             unsafe_allow_html=True
@@ -345,12 +358,12 @@ with tab2:
         if st.button(f"{p2['name']} mogg-ва", type="primary", use_container_width=True, key="win2"):
             data[p2["id"]]["wins"] += 1
             save_data(data)
-            st.session_state.pair = random.sample(CONTESTANTS, 2)
+            st.session_state.pair_ids = pick_new_pair()
             st.rerun()
 
     st.markdown("<div style='height: 10px;'></div>", unsafe_allow_html=True)
     if st.button("🔄 Нова двойка", use_container_width=True):
-        st.session_state.pair = random.sample(CONTESTANTS, 2)
+        st.session_state.pair_ids = pick_new_pair()
         st.rerun()
 
 with tab3:
@@ -363,13 +376,13 @@ with tab3:
         total_mog = calc_total_mog(person, pdata)
 
         leaderboard.append({
-            "Участник": person["name"],
+            "Участник": person.get("name", ""),
             "Тиър": get_tier_label(total_mog),
             "Base Mog": person["base_mog"],
             "Общ Mog Rating": total_mog,
             "Гласове": len(pdata["scores"]),
             "1v1 Победи": pdata["wins"],
-            "Био": person["bio"],
+            "Био": person.get("bio", ""),
         })
 
     df = pd.DataFrame(leaderboard)
