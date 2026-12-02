@@ -1,16 +1,3 @@
-import json
-import os
-import random
-import pandas as pd
-import streamlit as st
-
-st.set_page_config(
-    page_title="ULTIMATE MOG BATTLE — LIVE",
-    page_icon="👑",
-    layout="wide",
-    initial_sidebar_state="collapsed"
-)
-
 st.markdown(
     """
     <style>
@@ -135,4 +122,5 @@ st.markdown(
         }
     </style>
     """,
-    unsafe_allow_html=True
+    unsafe_allow_html=True,
+)
