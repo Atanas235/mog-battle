@@ -48,18 +48,6 @@ st.markdown(
             border: 1px solid rgba(250, 204, 21, 0.35);
             margin-bottom: 10px;
         }
-        .small-gm-tag {
-            display: inline-block;
-            padding: 2px 8px;
-            border-radius: 8px;
-            font-size: 0.72rem;
-            font-weight: 700;
-            background: rgba(148, 163, 184, 0.14);
-            color: #e2e8f0;
-            border: 1px solid rgba(148, 163, 184, 0.28);
-            margin-left: 8px;
-            vertical-align: middle;
-        }
         .live-pill {
             display: inline-flex;
             align-items: center;
@@ -324,7 +312,7 @@ with tab_rate:
                 f"""
                 <div class="mog-card">
                     <span class="badge-pill">{person.get('tag', '')}</span>
-                    <div class="mog-name">{person.get('name', '')}<span class="small-gm-tag">Georgi Murhov</span></div>
+                    <div class="mog-name">{person.get('name', '')}</div>
                     <div style="color: #94a3b8; font-size: 0.85rem;">
                         {get_tier_label(current_mog)} • {len(pdata['scores'])} гласа
                     </div>
@@ -376,7 +364,7 @@ with tab_battle:
             f"""
             <div class="champ-box">
                 <div class="badge-pill">ПОБЕДИТЕЛ НА LIVE БИТКАТА</div>
-                <h2 style="margin: 6px 0; color: #facc15; font-size: 2rem;">{champ['name']}<span class="small-gm-tag">Georgi Murhov</span></h2>
+                <h2 style="margin: 6px 0; color: #facc15; font-size: 2rem;">{champ['name']}</h2>
                 <p style="color: #e2e8f0; margin: 4px 0 12px 0;">{champ['bio']}</p>
                 <p style="color: #4ade80; font-weight: 800; margin: 0;">
                     Mog Rating: {champ_mog:.2f} / 10 • Победи: {champ_data['wins']}
@@ -406,7 +394,7 @@ with tab_battle:
                 f"""
                 <div class="mog-card">
                     <span class="badge-pill">{p1.get('tag', '')}</span>
-                    <div class="mog-name">{p1.get('name', '')}<span class="small-gm-tag">Georgi Murhov</span></div>
+                    <div class="mog-name">{p1.get('name', '')}</div>
                     <div style="color: #facc15; font-weight: 700; margin-top: 4px;">
                         Mog Rating: {p1_mog:.2f} / 10 • Победи: {p1_data['wins']}
                     </div>
@@ -438,7 +426,7 @@ with tab_battle:
                 f"""
                 <div class="mog-card">
                     <span class="badge-pill">{p2.get('tag', '')}</span>
-                    <div class="mog-name">{p2.get('name', '')}<span class="small-gm-tag">Georgi Murhov</span></div>
+                    <div class="mog-name">{p2.get('name', '')}</div>
                     <div style="color: #facc15; font-weight: 700; margin-top: 4px;">
                         Mog Rating: {p2_mog:.2f} / 10 • Победи: {p2_data['wins']}
                     </div>
@@ -500,7 +488,6 @@ with tab_ranking:
 
         leaderboard.append({
             "Участник": person.get("name", ""),
-            "Етикет": "Georgi Murhov",
             "Статус (Live)": status,
             "Тиър": get_tier_label(total_mog),
             "Base Mog": person["base_mog"],
@@ -522,7 +509,7 @@ with tab_ranking:
         f"""
         <div class="mog-card" style="border-color: rgba(250, 204, 21, 0.55);">
             <span class="badge-pill">#1 ЛИДЕР В КЛАСАЦИЯТА</span>
-            <div class="mog-name">{top1['Участник']}<span class="small-gm-tag">Georgi Murhov</span> — {top1['Общ Mog Rating']:.2f} / 10</div>
+            <div class="mog-name">{top1['Участник']} — {top1['Общ Mog Rating']:.2f} / 10</div>
             <div style="color: #cbd5e1; margin-top: 6px;">{top1['Био']}</div>
         </div>
         """,
