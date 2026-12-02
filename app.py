@@ -242,10 +242,7 @@ def ensure_live_pair() -> None:
     st.session_state.alive_ids = alive
 
     pair = st.session_state.get("live_pair", [])
-    valid_pair = [
-        pid for pid in pair
-        if pid in alive
-    ]
+    valid_pair = [pid for pid in pair if pid in alive]
     if len(valid_pair) < 2 and len(alive) >= 2:
         valid_pair = random.sample(alive, 2)
     st.session_state.live_pair = valid_pair
@@ -263,10 +260,10 @@ ensure_live_pair()
 st.markdown(
     """
     <div class="hero-box">
-        <div class="badge-pill">LIVE ELIMINATION ARENA</div>
+        <div class="badge-pill">LIVE COMMUNITY ARENA</div>
         <h1 class="hero-title">ULTIMATE MOG BATTLE</h1>
         <p class="hero-sub">
-            Оцени участниците от 1 до 10, играй Live 1v1 с пълна елиминация и следи класацията.
+            Първо виж класацията, след това влез в Live 1v1 битката с елиминация или дай оценките си.
         </p>
     </div>
     """,
@@ -292,194 +289,14 @@ if st.session_state.voted_done:
         st.rerun()
     st.stop()
 
-tab1, tab2, tab3 = st.tabs([
-    "⚔️ LIVE 1v1 Елиминация",
-    "⭐ Оцени всички (1–10)",
-    "🏆 Класация"
+# Първо Класацията, след това LIVE 1v1 Битката, накрая Оценяването
+tab_ranking, tab_battle, tab_rate = st.tabs([
+    "🏆 Класация",
+    "⚔️ LIVE 1v1 Битка",
+    "⭐ Оцени всички (1–10)"
 ])
 
-with tab1:
-    alive_ids = st.session_state.alive_ids
-    eliminated_ids = st.session_state.eliminated_ids
-    round_num = st.session_state.round_num
-
-    top_bar1, top_bar2, top_bar3 = st.columns([2, 2, 2])
-    top_bar1.metric("Рунд на живо", f"#{round_num}")
-    top_bar2.metric("Останали в играта", f"{len(alive_ids)} / {len(CONTESTANTS)}")
-    top_bar3.metric("Отпаднали", f"{len(eliminated_ids)}")
-
-    if st.session_state.get("last_ko"):
-        st.warning(st.session_state.last_ko)
-
-    # Ако е останал само 1 победител -> край на турнира
-    if len(alive_ids) == 1:
-        champ = CONTESTANTS_BY_ID[alive_ids[0]]
-        champ_data = data.setdefault(champ["id"], {"scores": [], "wins": 0})
-        champ_mog = calc_total_mog(champ, champ_data)
-
-        st.markdown(
-            f"""
-            <div class="champ-box">
-                <div class="badge-pill">ПОБЕДИТЕЛ НА LIVE БИТКАТА</div>
-                <h2 style="margin: 6px 0; color: #facc15; font-size: 2rem;">{champ['name']}</h2>
-                <p style="color: #e2e8f0; margin: 4px 0 12px 0;">{champ['bio']}</p>
-                <p style="color: #4ade80; font-weight: 800; margin: 0;">
-                    Mog Rating: {champ_mog:.2f} / 10 • Победи: {champ_data['wins']}
-                </p>
-            </div>
-            """,
-            unsafe_allow_html=True
-        )
-        if st.button("🔥 Започни нов Live турнир", type="primary", use_container_width=True):
-            init_live_bracket()
-            st.rerun()
-    elif len(alive_ids) >= 2 and len(st.session_state.live_pair) == 2:
-        p1 = CONTESTANTS_BY_ID[st.session_state.live_pair[0]]
-        p2 = CONTESTANTS_BY_ID[st.session_state.live_pair[1]]
-
-        p1_data = data.setdefault(p1["id"], {"scores": [], "wins": 0})
-        p2_data = data.setdefault(p2["id"], {"scores": [], "wins": 0})
-        p1_mog = calc_total_mog(p1, p1_data)
-        p2_mog = calc_total_mog(p2, p2_data)
-
-        st.markdown('<div class="live-pill">● LIVE BATTLE — КОЙТО ЗАГУБИ ОТПАДА</div>', unsafe_allow_html=True)
-
-        col1, col_vs, col2 = st.columns([5, 1, 5])
-
-        with col1:
-            st.markdown(
-                f"""
-                <div class="mog-card">
-                    <span class="badge-pill">{p1.get('tag', '')}</span>
-                    <div class="mog-name">{p1.get('name', '')}</div>
-                    <div style="color: #facc15; font-weight: 700; margin-top: 4px;">
-                        Mog Rating: {p1_mog:.2f} / 10 • Победи: {p1_data['wins']}
-                    </div>
-                    <div class="mog-bio">{p1.get('bio', '')}</div>
-                </div>
-                """,
-                unsafe_allow_html=True
-            )
-            if st.button(f"👑 {p1['name']} печели (елиминира {p2['name']})", type="primary", use_container_width=True, key="live_win_1"):
-                data[p1["id"]]["wins"] += 1
-                save_data(data)
-
-                st.session_state.alive_ids = [pid for pid in st.session_state.alive_ids if pid != p2["id"]]
-                st.session_state.eliminated_ids.append(p2["id"])
-                st.session_state.round_num += 1
-                st.session_state.last_ko = f"💀 {p2['name']} загуби и отпадна от битката!"
-
-                if len(st.session_state.alive_ids) >= 2:
-                    st.session_state.live_pair = random.sample(st.session_state.alive_ids, 2)
-                else:
-                    st.session_state.live_pair = []
-                st.rerun()
-
-        with col_vs:
-            st.markdown('<div class="vs-box">VS<span style="font-size:0.85rem;color:#94a3b8;margin-top:6px;">LIVE</span></div>', unsafe_allow_html=True)
-
-        with col2:
-            st.markdown(
-                f"""
-                <div class="mog-card">
-                    <span class="badge-pill">{p2.get('tag', '')}</span>
-                    <div class="mog-name">{p2.get('name', '')}</div>
-                    <div style="color: #facc15; font-weight: 700; margin-top: 4px;">
-                        Mog Rating: {p2_mog:.2f} / 10 • Победи: {p2_data['wins']}
-                    </div>
-                    <div class="mog-bio">{p2.get('bio', '')}</div>
-                </div>
-                """,
-                unsafe_allow_html=True
-            )
-            if st.button(f"👑 {p2['name']} печели (елиминира {p1['name']})", type="primary", use_container_width=True, key="live_win_2"):
-                data[p2["id"]]["wins"] += 1
-                save_data(data)
-
-                st.session_state.alive_ids = [pid for pid in st.session_state.alive_ids if pid != p1["id"]]
-                st.session_state.eliminated_ids.append(p1["id"])
-                st.session_state.round_num += 1
-                st.session_state.last_ko = f"💀 {p1['name']} загуби и отпадна от битката!"
-
-                if len(st.session_state.alive_ids) >= 2:
-                    st.session_state.live_pair = random.sample(st.session_state.alive_ids, 2)
-                else:
-                    st.session_state.live_pair = []
-                st.rerun()
-
-        st.markdown("<div style='height: 10px;'></div>", unsafe_allow_html=True)
-        b1, b2 = st.columns(2)
-        with b1:
-            if st.button("🔀 Смени двойката (без елиминация)", use_container_width=True):
-                st.session_state.live_pair = random.sample(st.session_state.alive_ids, 2)
-                st.rerun()
-        with b2:
-            if st.button("🔄 Рестартирай Live турнира", use_container_width=True):
-                init_live_bracket()
-                st.rerun()
-
-    st.markdown("---")
-    s1, s2 = st.columns(2)
-    with s1:
-        st.markdown("#### ✅ Все още в битката")
-        if alive_ids:
-            st.write(", ".join(CONTESTANTS_BY_ID[pid]["name"] for pid in alive_ids))
-        else:
-            st.write("Няма.")
-    with s2:
-        st.markdown("#### 💀 Елиминирани (не се появяват повече)")
-        if eliminated_ids:
-            st.write(", ".join(CONTESTANTS_BY_ID[pid]["name"] for pid in eliminated_ids))
-        else:
-            st.write("Все още никой не е отпаднал.")
-
-with tab2:
-    st.markdown("### Дай своята оценка за всеки участник")
-    cols = st.columns(3)
-    user_ratings = {}
-
-    for idx, person in enumerate(CONTESTANTS):
-        pid = person["id"]
-        pdata = data.setdefault(pid, {"scores": [], "wins": 0})
-        current_mog = calc_total_mog(person, pdata)
-        delta_mog = round(current_mog - person["base_mog"], 2)
-
-        with cols[idx % 3]:
-            st.markdown(
-                f"""
-                <div class="mog-card">
-                    <span class="badge-pill">{person.get('tag', '')}</span>
-                    <div class="mog-name">{person.get('name', '')}</div>
-                    <div style="color: #94a3b8; font-size: 0.85rem;">
-                        {get_tier_label(current_mog)} • {len(pdata['scores'])} гласа
-                    </div>
-                    <div class="mog-bio">{person.get('bio', '')}</div>
-                </div>
-                """,
-                unsafe_allow_html=True
-            )
-
-            m1, m2 = st.columns(2)
-            m1.metric("Base Mog", f"{person['base_mog']:.1f}")
-            m2.metric("Общ Mog", f"{current_mog:.2f}", f"{delta_mog:+.2f}")
-
-            user_ratings[pid] = st.slider(
-                f"Оценка за {person['name']}",
-                min_value=1,
-                max_value=10,
-                value=int(round(person["base_mog"])),
-                key=f"slider_{pid}"
-            )
-            st.markdown("<div style='height: 12px;'></div>", unsafe_allow_html=True)
-
-    if st.button("🚀 Изпрати оценките", type="primary", use_container_width=True):
-        for pid, score in user_ratings.items():
-            data.setdefault(pid, {"scores": [], "wins": 0})["scores"].append(score)
-        save_data(data)
-        st.session_state.voted_done = True
-        st.rerun()
-
-with tab3:
+with tab_ranking:
     st.markdown("### Класация на живо")
 
     leaderboard = []
@@ -521,3 +338,7 @@ with tab3:
 
     st.dataframe(df, use_container_width=True)
     st.bar_chart(df.set_index("Участник")["Общ Mog Rating"])
+
+with tab_battle:
+    alive_ids = st.session_state.alive_ids
+    eliminated_ids = st
